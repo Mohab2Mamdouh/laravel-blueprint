@@ -14,7 +14,7 @@ trait HasMeta
      */
     protected function metaColumn(): string
     {
-        return $this->metaColumn ?? 'meta';
+        return property_exists($this, 'metaColumn') ? $this->metaColumn : 'meta';
     }
 
     // -------------------------------------------------------------------------

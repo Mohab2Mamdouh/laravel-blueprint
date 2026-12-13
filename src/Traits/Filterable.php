@@ -75,7 +75,9 @@ trait Filterable
     public function scopeFilter(Builder $query, array $filters): Builder
     {
         $this->applyExactFilters($query, $filters);
-        $this->applySearch($query, $filters['q'] ?? null);
+        // A request can send `q[]=…`: search on scalars only instead of a TypeError (500).
+        $term = $filters['q'] ?? null;
+        $this->applySearch($query, is_scalar($term) ? (string) $term : null);
         $this->applyRangeFilters($query, $filters);
         $this->applySorting($query, $filters);
 
@@ -88,7 +90,7 @@ trait Filterable
 
     private function applyExactFilters(Builder $query, array $filters): void
     {
-        $filterable = $this->filterable ?? [];
+        $filterable = property_exists($this, 'filterable') ? $this->filterable : [];
 
         foreach ($filterable as $column) {
             if (isset($filters[$column]) && $filters[$column] !== '') {
@@ -106,7 +108,7 @@ trait Filterable
 
     private function applySearch(Builder $query, ?string $term): void
     {
-        $searchable = $this->searchable ?? [];
+        $searchable = property_exists($this, 'searchable') ? $this->searchable : [];
 
         if (empty($term) || empty($searchable)) {
             return;
@@ -121,7 +123,7 @@ trait Filterable
 
     private function applyRangeFilters(Builder $query, array $filters): void
     {
-        $rangeFilters = $this->rangeFilters ?? [];
+        $rangeFilters = property_exists($this, 'rangeFilters') ? $this->rangeFilters : [];
 
         foreach ($rangeFilters as $inputKey => $column) {
             if (! isset($filters[$inputKey]) || $filters[$inputKey] === '') {
@@ -142,15 +144,15 @@ trait Filterable
     private function applySorting(Builder $query, array $filters): void
     {
         $sortBy = $filters['sort_by'] ?? null;
-        $sortDir = in_array(strtolower($filters['sort_dir'] ?? ''), ['asc', 'desc'])
+        $sortDir = is_string($filters['sort_dir'] ?? null) && in_array(strtolower($filters['sort_dir']), ['asc', 'desc'], true)
             ? strtolower($filters['sort_dir'])
             : 'asc';
 
-        if (! $sortBy) {
+        if (! is_string($sortBy) || $sortBy === '') {
             return;
         }
 
-        $sortable = $this->sortable ?? [];
+        $sortable = property_exists($this, 'sortable') ? $this->sortable : [];
 
         // When $sortable is declared, only allow listed columns to prevent SQL injection.
         if (! empty($sortable) && ! in_array($sortBy, $sortable)) {

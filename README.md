@@ -110,7 +110,8 @@ use BlueprintPhp\Laravel\Http\Middleware\{Localize, RequestContext, SetDefaultPl
 })
 ```
 
-Locales are limited to `blueprint.supported_locales`.
+Locales are limited to `blueprint.supported_locales`. `localize` negotiates the full
+`Accept-Language` header (`fr;q=0.9,ar-EG;q=0.8` picks `ar`), falling back to `app.locale`.
 
 ## Responses
 
@@ -135,6 +136,9 @@ $orders = $this->orders->query(
     perPage: 20,
 );
 ```
+
+A client `?per_page=` overrides `perPage` but is capped at `blueprint.pagination.max_per_page`
+(100 by default, `null` for no cap); a missing or invalid value falls back to `perPage`.
 
 Request filters are plain `#[Scope]` methods on the model. Add `AcceptedScopes` to a model to fix
 which scopes a request may apply, and in what order. Global `Builder` macros such as `byKeywords`
@@ -241,7 +245,9 @@ that context as JSON.
 
 ```bash
 composer install
-composer test
+composer test     # PHPUnit
+composer lint     # Pint, check only
+composer format   # Pint, apply fixes
 ```
 
 ## Changelog

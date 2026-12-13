@@ -50,7 +50,7 @@ trait HasSlug
      */
     protected function slugSource(): string
     {
-        return $this->slugFrom ?? 'name';
+        return property_exists($this, 'slugFrom') ? $this->slugFrom : 'name';
     }
 
     /**
@@ -59,7 +59,7 @@ trait HasSlug
      */
     protected function slugColumn(): string
     {
-        return $this->slugTo ?? 'slug';
+        return property_exists($this, 'slugTo') ? $this->slugTo : 'slug';
     }
 
     /**

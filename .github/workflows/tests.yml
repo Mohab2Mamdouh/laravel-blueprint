@@ -30,4 +30,6 @@ jobs:
 
       - run: composer update --${{ matrix.stability }} --prefer-dist --no-interaction --no-progress
 
+      - run: vendor/bin/pint --test
+
       - run: vendor/bin/phpunit

@@ -31,7 +31,7 @@ trait HasUuid
      */
     protected function uuidColumn(): string
     {
-        return $this->uuidColumn ?? 'uuid';
+        return property_exists($this, 'uuidColumn') ? $this->uuidColumn : 'uuid';
     }
 
     // -------------------------------------------------------------------------
@@ -72,8 +72,15 @@ trait HasUuid
     // Accessor
     // -------------------------------------------------------------------------
 
-    public function getUuidAttribute(): string
+    /**
+     * `$model->uuid` always yields the UUID, whichever column stores it. With the
+     * default column Eloquent hands over the raw value — reading `$this->uuid`
+     * here would re-enter this accessor forever.
+     */
+    public function getUuidAttribute(?string $value): ?string
     {
-        return $this->{$this->uuidColumn()};
+        $column = $this->uuidColumn();
+
+        return $column === 'uuid' ? $value : $this->getAttribute($column);
     }
 }

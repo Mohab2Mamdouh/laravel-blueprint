@@ -83,11 +83,11 @@ abstract class Repository implements RepositoryInterface
             // one page and is missing from another. Append the key as a tiebreaker.
             QueryReturnType::PAGINATE => $query
                 ->when($orderBy !== $this->model->getKeyName(), fn (Builder $query) => $query->orderBy($this->model->getQualifiedKeyName(), $order))
-                ->paginate(request('per_page', $perPage)),
+                ->paginate($this->perPage($perPage)),
             // Cursor pagination needs a deterministic order for the same reason.
             QueryReturnType::CURSOR_PAGINATE => $query
                 ->when($orderBy !== $this->model->getKeyName(), fn (Builder $query) => $query->orderBy($this->model->getQualifiedKeyName(), $order))
-                ->cursorPaginate(request('per_page', $perPage)),
+                ->cursorPaginate($this->perPage($perPage)),
             QueryReturnType::QUERY => $query,
             // For PLUCK, pass the value (and optional key) column(s) via $columns,
             // e.g. query(columns: ['name', 'id'], returnType: PLUCK). Defaults to the
@@ -163,6 +163,25 @@ abstract class Repository implements RepositoryInterface
         return $query->getModel()->hasNamedScope($name)
             || $query->hasMacro($name)
             || Builder::hasGlobalMacro($name);
+    }
+
+    /**
+     * Page size for this request: the client's `per_page` when it is a positive
+     * integer, else the caller's $default. The client value is capped at
+     * `blueprint.pagination.max_per_page` (null = no cap) so `?per_page=1000000`
+     * cannot load a whole table; the caller's own default is trusted as-is.
+     */
+    protected function perPage(int $default): int
+    {
+        $requested = filter_var(request('per_page'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+
+        if ($requested === false) {
+            return $default;
+        }
+
+        $max = config('blueprint.pagination.max_per_page', 100);
+
+        return $max === null ? $requested : min($requested, (int) $max);
     }
 
     /** @return Collection<int, TModel> */
@@ -282,8 +301,8 @@ abstract class Repository implements RepositoryInterface
     {
         $model = $this->query(returnType: QueryReturnType::QUERY)
             ->onlyTrashed()
-            ->where('id', $modelId)
-            ->first();
+            ->whereKey($modelId)
+            ->firstOrFail();
 
         return $model->restore();
     }
@@ -294,8 +313,8 @@ abstract class Repository implements RepositoryInterface
         return $this->model::query()
             ->select($columns)
             ->with($relations)
-            ->orderBy('id', $orderBy)
-            ->paginate(request('per_page', $perPage));
+            ->orderBy($this->model->getKeyName(), $orderBy)
+            ->paginate($this->perPage($perPage));
     }
 
     /** @return LengthAwarePaginator<int, TModel> */
@@ -310,8 +329,8 @@ abstract class Repository implements RepositoryInterface
             ->select($columns)
             ->where($query)
             ->with($relations)
-            ->orderBy('id', $orderBy)
-            ->paginate(request('per_page', $perPage));
+            ->orderBy($this->model->getKeyName(), $orderBy)
+            ->paginate($this->perPage($perPage));
     }
 
     /** @return Collection<int, TModel> */
@@ -342,7 +361,7 @@ abstract class Repository implements RepositoryInterface
 
     public function touch($modelId, string $column): bool
     {
-        return $this->model::query()->where('id', $modelId)->touch($column);
+        return $this->model::query()->whereKey($modelId)->touch($column);
     }
 
     /** @return Collection<int, TModel> */
@@ -351,9 +370,9 @@ abstract class Repository implements RepositoryInterface
         return $this->model::query()
             ->select($columns)
             ->with($relations)
-            ->whereIn('id', $ids)
+            ->whereKey($ids)
             ->get()
-            ->keyBy('id');
+            ->keyBy($this->model->getKeyName());
     }
 
     /** @return TModel */
