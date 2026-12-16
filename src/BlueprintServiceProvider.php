@@ -161,13 +161,8 @@ class BlueprintServiceProvider extends ServiceProvider
         // Blueprint (migration) macros
         // -------------------------------------------------------------------------
 
-        // Foreign key to users — column name is configurable for polymorphic scenarios
-        Blueprint::macro('foreignId', function (string $column = 'user_id', $table = 'users') {
-            return $this->foreignId($column)
-                ->constrained($table)
-                ->cascadeOnDelete()
-                ->cascadeOnUpdate();
-        });
+        // Note: Blueprint already has real foreignId() and uuid() methods, and a
+        // macro never shadows a real method — don't register macros with those names.
 
         // Status string with default value and index
         Blueprint::macro('status', function (string $default = 'active') {
@@ -201,11 +196,6 @@ class BlueprintServiceProvider extends ServiceProvider
         // Nullable JSON meta bag
         Blueprint::macro('meta', function () {
             return $this->json('meta')->nullable();
-        });
-
-        // UUID column — unique, indexed, not nullable
-        Blueprint::macro('uuid', function (string $column = 'uuid') {
-            return $this->string($column, 36)->unique()->index();
         });
 
         // Nullable phone number
@@ -281,10 +271,12 @@ class BlueprintServiceProvider extends ServiceProvider
 
                 $term = strtolower(trim((string) $term));
                 $existing = Schema::getColumnListing($model->getTable());
+                $grammar = $q->getQuery()->getGrammar();
 
                 foreach ($columns as $column) {
                     if (in_array($column, $existing, true)) {
-                        $q->orWhere(DB::raw("LOWER(`{$column}`)"), 'LIKE', "%{$term}%");
+                        // Quote via the connection's grammar: backticks are MySQL-only.
+                        $q->orWhere(DB::raw('LOWER('.$grammar->wrap($column).')'), 'LIKE', "%{$term}%");
                     }
                 }
             });

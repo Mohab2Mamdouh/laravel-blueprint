@@ -16,7 +16,7 @@ trait HasStatus
      */
     protected function statusColumn(): string
     {
-        return $this->statusColumn ?? 'status';
+        return property_exists($this, 'statusColumn') ? $this->statusColumn : 'status';
     }
 
     /**
@@ -25,7 +25,7 @@ trait HasStatus
      */
     protected function activeValue(): string
     {
-        return $this->activeValue ?? 'active';
+        return property_exists($this, 'activeValue') ? $this->activeValue : 'active';
     }
 
     /**
@@ -34,7 +34,7 @@ trait HasStatus
      */
     protected function inactiveValue(): string
     {
-        return $this->inactiveValue ?? 'inactive';
+        return property_exists($this, 'inactiveValue') ? $this->inactiveValue : 'inactive';
     }
 
     // -------------------------------------------------------------------------

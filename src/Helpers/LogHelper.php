@@ -106,11 +106,18 @@ class LogHelper
 
     /**
      * Trim the trace to a safe length so it never bloats your log storage.
-     * Limit is configurable via `blueprint.logging.max_trace_length`.
+     * Limit is configurable via `blueprint.logging.max_trace_length`; null keeps
+     * the full trace.
      */
     private static function truncateTrace(string $trace): string
     {
-        $limit = (int) config('blueprint.logging.max_trace_length', 5000);
+        $limit = config('blueprint.logging.max_trace_length', 5000);
+
+        if ($limit === null) {
+            return $trace;
+        }
+
+        $limit = (int) $limit;
 
         return strlen($trace) > $limit
             ? substr($trace, 0, $limit).' …[truncated]'

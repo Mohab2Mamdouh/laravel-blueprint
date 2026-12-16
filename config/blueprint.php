@@ -36,6 +36,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Pagination
+    |--------------------------------------------------------------------------
+    | Repository pagination honours a client `?per_page=` value. It is capped
+    | at `max_per_page` so a request cannot load a whole table in one page.
+    | Set to `null` to disable the cap.
+    */
+    'pagination' => [
+        'max_per_page' => 100,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Settings
     |--------------------------------------------------------------------------
     | Where the getSettings() helper reads application settings from.

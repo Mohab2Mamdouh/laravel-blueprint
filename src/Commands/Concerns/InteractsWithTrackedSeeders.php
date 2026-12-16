@@ -83,7 +83,11 @@ trait InteractsWithTrackedSeeders
             return Command::SUCCESS;
         }
 
-        $query = $model::query();
+        // Go through stancl's Tenancy::query() so an app that narrows "all tenants"
+        // (e.g. to those whose database is hosted on this machine) is honoured here
+        // too, the same as stancl's own tenants:* commands. Fall back to the bare
+        // model when the tenancy() helper is not available.
+        $query = function_exists('tenancy') ? tenancy()->query() : $model::query();
 
         if (($id = $this->option('tenant')) !== null && $id !== '') {
             $query->whereKey($id);

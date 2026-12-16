@@ -4,6 +4,40 @@ All notable changes to `blueprint-php/laravel` are documented here. The format f
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- `blueprint.pagination.max_per_page` (default 100, `null` disables): repository pagination caps a
+  client `?per_page=`; a missing, non-integer or non-positive value falls back to the caller's
+  `perPage`. Applies to `query()` (`PAGINATE`, `CURSOR_PAGINATE`), `paginate()` and
+  `paginateWithQuery()`.
+- `Localize` negotiates the full `Accept-Language` header: quality order, then the primary subtag
+  (`en-GB` → `en`). An unsupported user `language` now falls through to the header.
+- `composer lint` / `composer format` (Laravel Pint); CI runs `pint --test`.
+
+### Fixed
+- `HasUuid`, `HasStatus` and `HasMeta` threw `LogicException` ("must return a relationship
+  instance") on any model that did not declare their optional config property: `$this->x ?? …`
+  went through Eloquent's magic `__isset` and called the same-named method as a relation. All
+  traits (`HasSlug`, `Filterable` too) now read the property only when declared.
+- `HasUuid`: `$model->uuid` recursed forever with the default column; it now returns the raw value
+  (or the custom column's).
+- `Repository::restore()` used `id` and crashed on a missing row; it now uses the model key and
+  throws `ModelNotFoundException`. `touch()`, `getByIds()`, `paginate()` and
+  `paginateWithQuery()` use the model key instead of a hard-coded `id`.
+- `Filterable`: an array `q`, `sort_by` or `sort_dir` (e.g. `?q[]=x`) is ignored instead of a 500.
+- `LogHelper`: `logging.max_trace_length => null` kept nothing (cast to 0); it now keeps the full
+  trace, as documented.
+- Tracked seed commands with `--tenant` listed tenants from the bare `tenancy.tenant_model`
+  query, bypassing an app's own `Tenancy::query()` (e.g. one that excludes tenants whose database
+  is not on this machine), so one unreachable tenant broke the run. They now go through
+  `tenancy()->query()`, as stancl's `tenants:*` commands do.
+- `byKeywords` quotes columns with the connection's grammar instead of MySQL-only backticks.
+
+### Removed
+- The `foreignId` and `uuid` Blueprint macros: Blueprint's real methods of the same names always
+  took precedence, so the macros never ran.
+
 ## [3.1.0] - 2026-11-20
 
 ### Added
