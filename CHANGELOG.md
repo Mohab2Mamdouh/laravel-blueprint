@@ -28,6 +28,10 @@ All notable changes to `blueprint-php/laravel` are documented here. The format f
 - `Filterable`: an array `q`, `sort_by` or `sort_dir` (e.g. `?q[]=x`) is ignored instead of a 500.
 - `LogHelper`: `logging.max_trace_length => null` kept nothing (cast to 0); it now keeps the full
   trace, as documented.
+- Tracked seed commands with `--tenant` listed tenants from the bare `tenancy.tenant_model`
+  query, bypassing an app's own `Tenancy::query()` (e.g. one that excludes tenants whose database
+  is not on this machine), so one unreachable tenant broke the run. They now go through
+  `tenancy()->query()`, as stancl's `tenants:*` commands do.
 - `byKeywords` quotes columns with the connection's grammar instead of MySQL-only backticks.
 
 ### Removed

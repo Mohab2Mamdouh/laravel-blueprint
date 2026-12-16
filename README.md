@@ -182,7 +182,10 @@ php artisan seed:reset
 ```
 
 With `stancl/tenancy` installed, `--tenant` runs the command in every tenant database and
-`--tenant=<id>` in one. `--central` forces the central database. The default target is
+`--tenant=<id>` in one. Tenants are listed through `tenancy()->query()`, so an app that binds its
+own `Tenancy` subclass to narrow that query (e.g. to tenants whose database is hosted on this
+machine) keeps the excluded tenants out of the seed commands too. `--central` forces the central
+database. The default target is
 `blueprint.seeders.default_target` (env `SEEDER_TARGET`).
 
 Publish the table first: `php artisan vendor:publish --tag=blueprint-migrations`.
